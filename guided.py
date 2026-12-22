@@ -20,7 +20,7 @@ storeIn e fireEvent sono facoltativi.
 import generator as gen
 
 # template -> (parametri fissi, tipo ritorno, espressione Java sul risultato)
-# L'espressione usa i nomi parametro fissati qui, mai testo dell'utente.
+# L'espressione usa i nomi parametro fissati qui, mai text dell'utente.
 TEMPLATES = {
     # Calcolo
     "calc.add":      ("a:number, b:number", "number", "a + b"),
@@ -34,27 +34,64 @@ TEMPLATES = {
     "calc.abs":      ("a:number", "number", "Math.abs(a)"),
     "calc.sqrt":     ("a:number", "number", "a < 0 ? 0 : Math.sqrt(a)"),
     "calc.round":    ("a:number", "integer", "(int) Math.round(a)"),
-    "calc.random":   ("minimo:number, massimo:number", "number",
-                      "minimo + Math.random() * (massimo - minimo)"),
-    "calc.percent":  ("parte:number, totale:number", "number",
-                      "totale == 0 ? 0 : parte * 100.0 / totale"),
+    "calc.random":   ("min:number, max:number", "integer",
+                      "(int) (min + Math.random() * ((max - min) + 1))"),
+    "calc.percent":  ("part:number, total:number", "number",
+                      "total == 0 ? 0 : part * 100.0 / total"),
     # Testo
-    "text.uppercase": ("testo:text", "text", "testo.toUpperCase()"),
-    "text.lowercase": ("testo:text", "text", "testo.toLowerCase()"),
-    "text.trim":      ("testo:text", "text", "testo.trim()"),
-    "text.length":    ("testo:text", "integer", "testo.length()"),
-    "text.reverse":   ("testo:text", "text",
-                       "new StringBuilder(testo).reverse().toString()"),
+    "text.uppercase": ("text:text", "text", "text.toUpperCase()"),
+    "text.lowercase": ("text:text", "text", "text.toLowerCase()"),
+    "text.trim":      ("text:text", "text", "text.trim()"),
+    "text.length":    ("text:text", "integer", "text.length()"),
+    "text.reverse":   ("text:text", "text",
+                       "new StringBuilder(text).reverse().toString()"),
     "text.concat":    ("a:text, b:text", "text", "a + b"),
-    "text.contains":  ("testo:text, cerca:text", "boolean",
-                       "testo.contains(cerca)"),
-    "text.replace":   ("testo:text, cerca:text, sostituisci:text", "text",
-                       "testo.replace(cerca, sostituisci)"),
-    "text.isEmpty":   ("testo:text", "boolean", "testo.trim().isEmpty()"),
+    "text.contains":  ("text:text, search:text", "boolean",
+                       "text.contains(search)"),
+    "text.replace":   ("text:text, search:text, replaceWith:text", "text",
+                       "text.replace(search, replaceWith)"),
+    "text.isEmpty":   ("text:text", "boolean", "text.trim().isEmpty()"),
     # Logica
-    "logic.not":      ("valore:boolean", "boolean", "!valore"),
+    "logic.not":      ("value:boolean", "boolean", "!value"),
     "logic.and":      ("a:boolean, b:boolean", "boolean", "a && b"),
     "logic.or":       ("a:boolean, b:boolean", "boolean", "a || b"),
+    "conv.celsiusToFahrenheit": ("celsius:number", "number", "celsius * 9.0 / 5.0 + 32"),
+    "conv.fahrenheitToCelsius": ("fahrenheit:number", "number", "(fahrenheit - 32) * 5.0 / 9.0"),
+    "conv.kmToMiles": ("km:number", "number", "km * 0.621371"),
+    "conv.milesToKm": ("miles:number", "number", "miles / 0.621371"),
+    "conv.kgToPounds": ("kg:number", "number", "kg * 2.20462"),
+    "conv.poundsToKg": ("pounds:number", "number", "pounds / 2.20462"),
+    "conv.degreesToRadians": ("degrees:number", "number", "Math.toRadians(degrees)"),
+    "conv.radiansToDegrees": ("radians:number", "number", "Math.toDegrees(radians)"),
+    "conv.numberToText": ("value:number", "text", "String.valueOf(value)"),
+    "conv.textToNumber": ("text:text", "number", "(text.trim().matches(\"-?[0-9]+([.][0-9]+)?\") ? Double.parseDouble(text.trim()) : 0)"),
+    "time.nowText": ("", "text", 'new java.text.SimpleDateFormat("HH:mm:ss", java.util.Locale.US).format(new java.util.Date())'),
+    "time.todayText": ("", "text", 'new java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US).format(new java.util.Date())'),
+    "time.year": ("", "integer", "java.util.Calendar.getInstance().get(java.util.Calendar.YEAR)"),
+    "time.month": ("", "integer", "java.util.Calendar.getInstance().get(java.util.Calendar.MONTH) + 1"),
+    "time.day": ("", "integer", "java.util.Calendar.getInstance().get(java.util.Calendar.DAY_OF_MONTH)"),
+    "time.hour": ("", "integer", "java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY)"),
+    "time.minute": ("", "integer", "java.util.Calendar.getInstance().get(java.util.Calendar.MINUTE)"),
+    "time.timestamp": ("", "number", "(double) System.currentTimeMillis()"),
+    "calc.sin": ("degrees:number", "number", "Math.sin(Math.toRadians(degrees))"),
+    "calc.cos": ("degrees:number", "number", "Math.cos(Math.toRadians(degrees))"),
+    "calc.tan": ("degrees:number", "number", "Math.tan(Math.toRadians(degrees))"),
+    "calc.average": ("a:number, b:number", "number", "(a + b) / 2.0"),
+    "calc.clamp": ("value:number, min:number, max:number", "number", "Math.max(min, Math.min(max, value))"),
+    "calc.isEven": ("value:integer", "boolean", "value % 2 == 0"),
+    "calc.isOdd": ("value:integer", "boolean", "value % 2 != 0"),
+    "text.startsWith": ("text:text, prefix:text", "boolean", "text.startsWith(prefix)"),
+    "text.endsWith": ("text:text, suffix:text", "boolean", "text.endsWith(suffix)"),
+    "text.wordCount": ("text:text", "integer", 'text.trim().isEmpty() ? 0 : text.trim().split("\\\\s+").length'),
+    "text.lastLetters": ("text:text, count:integer", "text", "text.substring(Math.max(0, text.length() - Math.max(0, count)))"),
+    "text.firstLetters": ("text:text, count:integer", "text", "text.substring(0, Math.max(0, Math.min(count, text.length())))"),
+    "random.integer": ("min:integer, max:integer", "integer", "min + (int) (Math.random() * ((max - min) + 1))"),
+    "random.coinFlip": ("", "boolean", "Math.random() < 0.5"),
+    "random.dice": ("", "integer", "1 + (int) (Math.random() * 6)"),
+    "color.rgb": ("red:integer, green:integer, blue:integer", "integer", "(255 << 24) | ((red & 255) << 16) | ((green & 255) << 8) | (blue & 255)"),
+    "color.red": ("color:integer", "integer", "(color >> 16) & 255"),
+    "color.green": ("color:integer", "integer", "(color >> 8) & 255"),
+    "color.blue": ("color:integer", "integer", "color & 255"),
 }
 
 # Modelli contatore: agiscono su una proprieta' numerica (storeIn obbligatorio).
@@ -78,14 +115,14 @@ def expand(spec):
     """Valida la spec guidata e la espande in spec completa (con body
     generati SOLO dai modelli qui sopra). Solleva gen.GenError."""
     if not isinstance(spec, dict):
-        raise gen.GenError("Spec non valida")
+        raise gen.GenError("Invalid spec")
     props = spec.get("properties") or []
     methods = spec.get("methods") or []
     events = spec.get("events") or []
     if len(props) > MAX_PROPERTIES or len(methods) > MAX_METHODS \
             or len(events) > MAX_EVENTS:
-        raise gen.GenError("Troppi elementi (max 20 proprieta', "
-                           "30 metodi, 20 eventi)")
+        raise gen.GenError("Too many items (max 20 properties, "
+                           "30 methods, 20 events)")
 
     prop_types = {}
     for p in props:
@@ -101,10 +138,10 @@ def expand(spec):
     out_methods = []
     for m in methods:
         if not isinstance(m, dict):
-            raise gen.GenError("Metodo non valido")
+            raise gen.GenError("Invalid method")
         if m.get("body"):
-            raise gen.GenError("Java libero non ammesso online: "
-                               "scegli un modello guidato")
+            raise gen.GenError("Free Java code is not allowed online: "
+                               "choose a guided template")
         name = (m.get("name") or "").strip()
         if not name:
             continue
@@ -116,13 +153,13 @@ def expand(spec):
         if template in COUNTER_TEMPLATES:
             if store_in not in prop_types:
                 raise gen.GenError(
-                    f"Metodo {name}: il modello contatore richiede "
-                    "storeIn con una proprieta' esistente")
+                    f"Method {name}: the counter template needs "
+                    "storeIn with an existing property")
             ptype = prop_types[store_in]
             if ptype not in ("number", "integer"):
                 raise gen.GenError(
-                    f"Metodo {name}: la proprieta' {store_in} deve "
-                    "essere numerica")
+                    f"Method {name}: property {store_in} must "
+                    "be numeric")
             field = gen._field_name(store_in)
             if template == "counter.increment":
                 params, expr = "", f"{field} + 1"
@@ -131,9 +168,9 @@ def expand(spec):
             elif template == "counter.reset":
                 params, expr = "", "0"
             else:  # counter.add
-                params = "valore:number" if ptype == "number" \
-                    else "valore:integer"
-                expr = f"{field} + valore"
+                params = "value:number" if ptype == "number" \
+                    else "value:integer"
+                expr = f"{field} + value"
             ret = ptype
             body_lines = [f"{store_in}({expr});"]
             result_expr = field
@@ -142,11 +179,11 @@ def expand(spec):
             if store_in:
                 if store_in not in prop_types:
                     raise gen.GenError(
-                        f"Metodo {name}: proprieta' {store_in} inesistente")
+                        f"Method {name}: property {store_in} does not exist")
                 if not _compat(prop_types[store_in], ret):
                     raise gen.GenError(
-                        f"Metodo {name}: il risultato ({ret}) non entra "
-                        f"nella proprieta' {store_in} "
+                        f"Method {name}: the result ({ret}) does not fit "
+                        f"in property {store_in} "
                         f"({prop_types[store_in]})")
                 cast = "(double) " if prop_types[store_in] == "number" \
                     and ret == "integer" else ""
@@ -156,13 +193,13 @@ def expand(spec):
                 body_lines = []
                 result_expr = f"({expr})"
         else:
-            raise gen.GenError(f"Modello non valido: {template!r} "
-                               f"(usa: {', '.join(sorted(TEMPLATES) + sorted(COUNTER_TEMPLATES))})")
+            raise gen.GenError(f"Invalid template: {template!r} "
+                               f"(use: {', '.join(sorted(TEMPLATES) + sorted(COUNTER_TEMPLATES))})")
 
         if fire:
             if fire not in event_params:
                 raise gen.GenError(
-                    f"Metodo {name}: evento {fire} inesistente")
+                    f"Method {name}: event {fire} does not exist")
             eparams = event_params[fire]
             if len(eparams) == 0:
                 body_lines.append(f"{fire}();")
@@ -172,8 +209,8 @@ def expand(spec):
                 body_lines.append(f"{fire}({cast}{result_expr});")
             else:
                 raise gen.GenError(
-                    f"Metodo {name}: l'evento {fire} deve avere 0 "
-                    f"parametri oppure 1 parametro di tipo {ret}")
+                    f"Method {name}: event {fire} must have 0 "
+                    f"parameters or 1 parameter of type {ret}")
 
         body_lines.append(f"return {result_expr};")
         out_methods.append({
