@@ -35,7 +35,10 @@ def main(argv):
     except gen.GenError as e:
         print(f"Errore generazione: {e}", file=sys.stderr)
         return 1
+    java_path = aix.with_suffix(".java")
+    java_path.write_text(info["java"], encoding="utf-8")
     print(f"AIX={aix}")
+    print(f"JAVA={java_path}")
     print(f"NAME={info['spec']['name']}")
     for entry in info["entries"]:
         print(f" - {entry}")
