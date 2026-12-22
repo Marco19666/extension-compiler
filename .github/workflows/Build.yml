@@ -1,32 +1,79 @@
-# This is a basic workflow that is manually triggered
+name: Build extension
 
-name: Manual workflow
+run-name: ${{ inputs.job_id }}
 
-# Controls when the action will run. Workflow runs when manually triggered using the UI
-# or API.
 on:
   workflow_dispatch:
-    # Inputs the workflow accepts.
     inputs:
-      name:
-        # Friendly description to be shown in the UI instead of 'name'
-        description: 'Person to greet'
-        # Default value if no value is explicitly provided
-        default: 'World'
-        # Input has to be provided for the workflow to run
+      job_id:
+        description: "ID univoco del job (dal Worker)"
         required: true
-        # The data type of the input
+        type: string
+      spec_json:
+        description: "Spec guidata JSON (modelli chiusi, niente Java libero)"
+        required: true
         type: string
 
-# A workflow run is made up of one or more jobs that can run sequentially or in parallel
-jobs:
-  # This workflow contains a single job called "greet"
-  greet:
-    # The type of runner that the job will run on
-    runs-on: ubuntu-latest
+permissions:
+  contents: write
 
-    # Steps represent a sequence of tasks that will be executed as part of the job
+concurrency:
+  group: build-${{ inputs.job_id }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      GH_TOKEN: ${{ github.token }}
     steps:
-    # Runs a single command using the runners shell
-    - name: Send greeting
-      run: echo "Hello ${{ inputs.name }}"
+      - name: Checkout repo compilatore
+        uses: actions/checkout@v4
+
+      - name: Installa Rush (action ufficiale)
+        uses: shreyashsaitwal/rush-cli@v2
+
+      - name: Python 3
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Indica Rush al generatore
+        run: |
+          echo "RUSH_BIN=$HOME/.rush/bin/rush" >> "$GITHUB_ENV"
+          "$HOME/.rush/bin/rush" --version
+
+      - name: Scrivi spec guidata
+        env:
+          SPEC_JSON: ${{ inputs.spec_json }}
+        run: printf '%s' "$SPEC_JSON" > spec.json
+
+      - name: Genera e compila estensione
+        id: gen
+        run: |
+          python3 scripts/build_from_spec.py spec.json | tee build.log
+          grep '^AIX=' build.log >> "$GITHUB_OUTPUT"
+          grep '^NAME=' build.log >> "$GITHUB_OUTPUT"
+
+      - name: Pubblica .aix come release asset
+        env:
+          JOB_ID: ${{ inputs.job_id }}
+          AIX: ${{ steps.gen.outputs.AIX }}
+          NAME: ${{ steps.gen.outputs.NAME }}
+        run: |
+          gh release create "job-$JOB_ID" "$AIX" \
+            --title "$NAME.aix" \
+            --notes "Estensione generata one-click. Job $JOB_ID." \
+            --latest=false
+
+      - name: Artifact di backup
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-${{ inputs.job_id }}
+          path: |
+            build.log
+            downloads/*.aix
+          if-no-files-found: ignore
+          retention-days: 7
