@@ -62,7 +62,7 @@ jobs:
           AIX: ${{ steps.gen.outputs.AIX }}
           NAME: ${{ steps.gen.outputs.NAME }}
         run: |
-          gh release create "job-$JOB_ID" "$AIX" \
+         gh release create "job-$JOB_ID" "$AIX" "downloads/$NAME.java" \
             --title "$NAME.aix" \
             --notes "Estensione generata one-click. Job $JOB_ID." \
             --latest=false
